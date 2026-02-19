@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MgSO4 & Eclampsia Safety Standalone</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; transition: background-color 0.5s ease; }
+        
+        /* Animation สำหรับการกระพริบทั่วหน้าจอ */
+        @keyframes flash-danger {
+            0%, 100% { background-color: #f8fafc; } /* slate-50 */
+            50% { background-color: #fee2e2; } /* red-100 */
+        }
+        @keyframes flash-warning {
+            0%, 100% { background-color: #f8fafc; }
+            50% { background-color: #fefce8; } /* yellow-100 */
+        }
+        .animate-flash-red { animation: flash-danger 1s infinite; }
+        .animate-flash-yellow { animation: flash-warning 1.5s infinite; }
+
+        @media print {
+            @page { size: A4; margin: 1cm; }
+            .no-print { display: none !important; }
+            body { background: white !important; animation: none !important; }
+            .print-container { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            table { width: 100% !important; border-collapse: collapse !important; border: 1px solid #000 !important; }
+            th, td { border: 1px solid #000 !important; padding: 4px !important; font-size: 7.5pt !important; }
+        }
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body id="app-body" class="bg-slate-50 min-h-screen p-4 md:p-6">
+
+    <div class="max-w-7xl mx-auto space-y-6 print-container">
+        
+        <!-- Header -->
+        <header class="bg-white/80 backdrop-blur shadow-sm p-6 border-l-8 border-teal-500 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print relative z-10 font-thai">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                    <i data-lucide="stethoscope" class="text-teal-600"></i>
+                    MgSO4 & Eclampsia Safety App
+                </h1>
+                <p class="text-gray-500 text-sm mt-1 font-thai">Standalone Version: ระบบเฝ้าระวังความปลอดภัยมารดาและทารก</p>
+            </div>
+            <button onclick="resetAll()" class="text-sm bg-red-50 text-red-600 py-2 px-4 rounded-lg font-bold hover:bg-red-100 transition-all font-thai">Reset ทั้งหมด</button>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex bg-white/80 backdrop-blur rounded-xl p-1 shadow-sm no-print overflow-x-auto relative z-10 font-thai">
+            <button onclick="switchTab('reg')" id="tab-reg" class="flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 min-w-[140px] bg-indigo-600 text-white shadow-md">
+                <i data-lucide="user-plus" size="18"></i> 1. ลงทะเบียน
+            </button>
+            <button onclick="switchTab('pre')" id="tab-pre" class="flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 min-w-[140px] text-gray-500 hover:bg-gray-50">
+                <i data-lucide="shield-alert" size="18"></i> 2. ประเมินความเสี่ยง
+            </button>
+            <button onclick="switchTab('during')" id="tab-during" class="flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 min-w-[140px] text-gray-500 hover:bg-gray-50">
+                <i data-lucide="activity" size="18"></i> 3. ติดตามขณะยา
+            </button>
+            <button onclick="switchTab('report')" id="tab-report" class="flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 min-w-[140px] text-gray-500 hover:bg-gray-50">
+                <i data-lucide="file-text" size="18"></i> 4. สรุปรายงาน
+            </button>
+        </nav>
+
+        <main class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden print:border-none print:shadow-none relative z-10">
+            
+            <!-- SECTION 1: REGISTRATION -->
+            <section id="section-reg" class="p-8 space-y-6 font-thai">
+                <h2 class="text-xl font-bold text-indigo-800 border-b pb-4 flex items-center gap-2 font-thai"><i data-lucide="user-plus"></i> ลงทะเบียนผู้ป่วย</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 font-thai">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-tight">ชื่อ - นามสกุล</label>
+                        <input type="text" id="patient-name" oninput="updateDisplayStrings()" class="w-full p-3 border-2 border-slate-100 rounded-xl outline-none focus:border-indigo-500 shadow-sm" placeholder="ระบุชื่อ">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-tight">HN</label>
+                        <input type="text" id="patient-hn" oninput="updateDisplayStrings()" class="w-full p-3 border-2 border-slate-100 rounded-xl outline-none focus:border-indigo-500 shadow-sm" placeholder="HN">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-tight">อายุ (ปี)</label>
+                        <input type="number" id="patient-age" oninput="updateDisplayStrings()" class="w-full p-3 border-2 border-slate-100 rounded-xl outline-none focus:border-indigo-500 shadow-sm" placeholder="อายุ">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-tight">เตียง</label>
+                        <input type="text" id="patient-bed" oninput="updateDisplayStrings()" class="w-full p-3 border-2 border-slate-100 rounded-xl outline-none focus:border-indigo-500 shadow-sm" placeholder="เตียง">
+                    </div>
+                    <div class="space-y-1 font-thai">
+                        <label class="text-xs font-bold text-indigo-600 uppercase tracking-tight">แพทย์เจ้าของไข้</label>
+                        <input type="text" id="patient-physician" oninput="updateDisplayStrings()" class="w-full p-3 border-2 border-slate-100 rounded-xl outline-none focus:border-indigo-500 shadow-sm" placeholder="ระบุชื่อแพทย์">
+                    </div>
+                </div>
+                <button onclick="switchTab('pre')" class="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold float-right mt-6 flex items-center gap-2 font-thai shadow-lg hover:bg-indigo-700 transition-all">ถัดไป <i data-lucide="shield-alert" size="18"></i></button>
+            </section>
+
+            <!-- SECTION 2: PRE-ASSESSMENT & DRUG PREPARATION -->
+            <section id="section-pre" class="hidden p-8 space-y-6 font-thai">
+                <h2 class="text-xl font-bold text-teal-800 border-b pb-4 flex items-center gap-2 font-thai"><i data-lucide="clipboard-check"></i> Risk Assessment & Drug Preparation</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 font-thai">
+                    <div class="space-y-6 font-thai">
+                        <div class="space-y-3">
+                            <h4 class="font-bold text-slate-700 uppercase text-xs">Severe Features (ACOG)</h4>
+                            <div id="pre-assess-checks" class="space-y-2"></div>
+                        </div>
+                        <div class="space-y-3 font-thai">
+                            <h4 class="font-bold text-slate-700 uppercase text-xs">Toxicity Risk Factors</h4>
+                            <div id="toxic-risk-checks" class="space-y-2"></div>
+                            <div id="risk-banner" class="mt-4 p-4 rounded-xl border flex items-start gap-3 bg-yellow-50 border-yellow-200 text-yellow-800 shadow-sm font-thai">
+                                <i data-lucide="alert-triangle"></i>
+                                <div>
+                                    <h4 class="font-bold font-thai" id="risk-title">Low Risk for Toxicity</h4>
+                                    <p class="text-sm mt-1 font-thai" id="risk-desc">ผู้ป่วยมีความเสี่ยงต่ำ แต่ต้องเฝ้าระวังตามมาตรฐาน</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Drug Preparation Section with Detailed Dose Verification -->
+                    <div class="space-y-6 bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-inner font-thai">
+                        <div class="space-y-3">
+                            <h4 class="font-bold text-blue-700 uppercase text-xs flex items-center gap-2">
+                                <i data-lucide="beaker" size="16"></i> ขั้นตอนการเตรียมยาและการตรวจสอบขนาดยา (Double Check)
+                            </h4>
+                            <div id="drug-prep-checks" class="space-y-2"></div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-300 font-thai">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">ผู้ตรวจสอบ 1 (RN)</label>
+                                <input type="text" id="nurse-verifier-1" oninput="updateDisplayStrings()" class="w-full p-2 border border-slate-300 rounded-lg text-sm font-bold outline-none focus:border-blue-500 shadow-sm" placeholder="ชื่อ RN 1">
+                            </div>
+                            <div class="space-y-1 font-thai">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">ผู้ตรวจสอบ 2 (RN)</label>
+                                <input type="text" id="nurse-verifier-2" oninput="updateDisplayStrings()" class="w-full p-2 border border-slate-300 rounded-lg text-sm font-bold outline-none focus:border-blue-500 shadow-sm" placeholder="ชื่อ RN 2">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="switchTab('during')" class="w-full bg-teal-600 text-white py-4 rounded-xl font-bold text-lg mt-6 shadow-lg font-thai hover:bg-teal-700 transition-all">เริ่มการติดตามอาการระหว่างให้ยา</button>
+            </section>
+
+            <!-- SECTION 3: MONITORING -->
+            <section id="section-during" class="hidden font-thai">
+                <div id="alert-container" class="flex flex-col"></div>
+
+                <div class="p-6 space-y-8 font-thai">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 flex items-center justify-between font-thai">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="user" class="text-blue-600"></i>
+                            <p class="font-bold text-blue-900" id="display-patient-name">ยังไม่ระบุชื่อ</p>
+                        </div>
+                        <p class="text-xs text-blue-400 font-thai" id="display-patient-details">HN: - | Bed: -</p>
+                    </div>
+
+                    <!-- Enhanced Dose Info with ml/hr calculation -->
+                    <div class="space-y-4">
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4 font-thai">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-indigo-600 uppercase flex items-center gap-1"><i data-lucide="calendar" size="10"></i> วันที่บันทึก</label>
+                                <input type="date" id="inp-record-date" class="w-full p-2 border-2 border-slate-100 rounded-xl font-bold outline-none focus:border-indigo-400 shadow-sm">
+                            </div>
+                            <div class="space-y-1 font-thai">
+                                <label class="text-[10px] font-bold text-indigo-600 uppercase flex items-center gap-1"><i data-lucide="clock" size="10"></i> เวลาที่บันทึก</label>
+                                <input type="time" id="inp-record-time" class="w-full p-2 border-2 border-slate-100 rounded-xl font-bold outline-none focus:border-indigo-400 shadow-sm">
+                            </div>
+                            <div class="space-y-1 font-thai">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Loading Dose (gm)</label>
+                                <input type="text" id="load-dose" class="w-full p-2 border-2 border-slate-100 rounded-xl font-bold outline-none focus:border-blue-400 shadow-sm" placeholder="เช่น 4g IV">
+                            </div>
+                            <div class="space-y-1 font-thai">
+                                <label class="text-[10px] font-bold text-blue-600 uppercase flex items-center gap-1">
+                                    Maintenance Dose (gm/hr)
+                                </label>
+                                <input type="number" step="0.1" id="maint-dose-val" oninput="calculateRate()" class="w-full p-2 border-2 border-blue-100 rounded-xl font-bold text-blue-700 outline-none focus:border-blue-400 shadow-sm" placeholder="gm/hr">
+                            </div>
+                        </div>
+
+                        <!-- Concentration & Calculation Results -->
+                        <div class="bg-blue-50/50 p-4 rounded-2xl border border-blue-200 grid grid-cols-1 md:grid-cols-3 gap-4 font-thai shadow-sm">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Mg in Bag (Grams)</label>
+                                <input type="number" id="calc-mg-total" value="20" oninput="calculateRate()" class="w-full p-2 border border-blue-100 rounded-xl font-bold outline-none focus:border-blue-300">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Fluid Volume (ml)</label>
+                                <input type="number" id="calc-vol-total" value="500" oninput="calculateRate()" class="w-full p-2 border border-blue-100 rounded-xl font-bold outline-none focus:border-blue-300">
+                            </div>
+                            <div class="bg-white p-2 rounded-xl border border-blue-300 flex flex-col justify-center items-center text-center">
+                                <label class="text-[10px] font-bold text-blue-800 uppercase tracking-wider">Infusion Pump Rate</label>
+                                <div class="text-2xl font-black text-blue-600" id="display-rate-mlhr">0.0</div>
+                                <div class="text-[10px] font-bold text-blue-400">ml / hr</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vital Signs Inputs -->
+                    <div class="grid grid-cols-2 md:grid-cols-8 gap-2 font-thai" id="vitals-inputs"></div>
+
+                    <div class="space-y-3 font-thai">
+                        <label class="block text-sm font-bold text-gray-700">Deep Tendon Reflexes (DTR)</label>
+                        <div class="grid grid-cols-5 gap-2" id="dtr-buttons"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 border-t pt-6 font-thai">
+                        <div class="p-4 bg-red-50/50 rounded-2xl border border-red-100 space-y-3 text-red-900 font-thai">
+                            <h4 class="text-xs font-bold text-red-700 uppercase flex items-center gap-2"><i data-lucide="zap" size="14"></i> Mg Toxicity signs</h4>
+                            <div id="tox-signs-checks" class="space-y-2"></div>
+                        </div>
+                        <div class="p-4 bg-purple-50/50 rounded-2xl border border-purple-100 space-y-3 text-purple-900 font-thai">
+                            <h4 class="text-xs font-bold text-purple-700 uppercase flex items-center gap-2"><i data-lucide="alert-triangle" size="14"></i> Imminent Eclampsia</h4>
+                            <div id="ecl-signs-checks" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-blue-50/50 rounded-2xl border border-blue-100 space-y-3 font-thai">
+                        <h4 class="text-xs font-bold text-blue-800 uppercase flex items-center gap-2">Emergency Management</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="mgmt-checks"></div>
+                    </div>
+
+                    <div class="border-t pt-6 font-thai">
+                        <label class="block text-sm font-bold text-gray-700 mb-2 font-thai">ยาอื่นๆ (Antihypertensives, etc.)</label>
+                        <input type="text" id="other-meds" class="w-full p-3 border border-gray-300 rounded-xl shadow-sm" placeholder="ชื่อยา ขนาดยา วิธีการให้">
+                    </div>
+
+                    <div class="mt-8 flex flex-col md:flex-row justify-end items-center gap-6 border-t pt-6 font-thai">
+                        <div class="flex items-center gap-2 w-full md:w-auto font-thai">
+                            <label class="text-sm font-bold text-slate-700">พยาบาลผู้ประเมิน:</label>
+                            <input type="text" id="nurse-name" class="p-3 border rounded-xl outline-none w-full md:w-64 shadow-sm" placeholder="ระบุชื่อ-สกุล">
+                        </div>
+                        <button onclick="saveAssessment()" class="w-full md:w-auto bg-blue-600 text-white px-10 py-4 rounded-2xl font-black shadow-xl hover:bg-blue-700 flex items-center justify-center gap-2 transition-all font-thai">
+                            <i data-lucide="save" size="20"></i> บันทึกข้อมูล
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 4: REPORT -->
+            <section id="section-report" class="hidden p-8 font-thai">
+                <div class="flex justify-between items-center mb-8 no-print font-thai">
+                    <h2 class="text-xl font-bold">Nursing Monitoring Record</h2>
+                    <button onclick="window.print()" class="bg-purple-600 text-white px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-md hover:bg-purple-700 font-thai">
+                        <i data-lucide="download" size="18"></i> พิมพ์รายงาน PDF
+                    </button>
+                </div>
+
+                <div id="print-area">
+                    <div class="text-center mb-8 font-thai">
+                        <h2 class="text-2xl font-black underline uppercase">Maternal MgSO4 Monitoring Record</h2>
+                        <div class="mt-6 grid grid-cols-2 md:grid-cols-3 gap-4 text-left text-[10px] border p-4 font-bold bg-slate-50 uppercase tracking-tight" id="report-patient-info"></div>
+                        <div class="mt-2 text-left text-[10px] border p-2 bg-blue-50/50 font-bold font-thai" id="report-verifiers"></div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full font-thai">
+                            <thead class="bg-slate-100 text-[8pt] font-thai">
+                                <tr>
+                                    <th class="text-center w-16">DATE / TIME</th>
+                                    <th class="text-center w-24">BP / PR</th>
+                                    <th class="text-center w-24">RR / SpO2</th>
+                                    <th class="text-center w-20">U / FHS</th>
+                                    <th class="text-center w-12">Mg Lvl</th>
+                                    <th class="text-center w-24">MgSO4 Dose</th>
+                                    <th class="text-center w-10">DTR</th>
+                                    <th>Observations (🛑/⚠️)</th>
+                                    <th class="text-center w-20">Nurse</th>
+                                    <th class="text-center w-8 no-print">DEL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="hidden print:grid grid-cols-2 mt-12 gap-10 font-thai">
+                        <div class="text-center border-t border-black pt-2 uppercase font-bold text-[9px]">Physician's Signature</div>
+                        <div class="text-center border-t border-black pt-2 uppercase font-bold text-[9px]">Nurse's Signature</div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+        
+        <footer class="text-center text-[10px] text-slate-400 mt-4 pb-12 no-print font-thai">
+            <i data-lucide="info" class="inline" size="12"></i> ระบบเฝ้าระวังความปลอดภัยมาตรฐาน ACOG & CPG Prevention Mg Toxicity
+        </footer>
+    </div>
+
+    <script>
+        let patientData = { name: '', hn: '', age: '', bed: '', physician: '', verifier1: '', verifier2: '' };
+        let history = [];
+        let activeDtr = '2';
+        
+        const preAssessKeys = [
+            { id: 'bpHigh', label: 'BP ≥ 160/110 mmHg' }, 
+            { id: 'neuroVisual', label: 'ปวดศีรษะ / ตาพร่ามัว' }, 
+            { id: 'hepatic', label: 'จุกแน่นลิ้นปี่ / กดเจ็บชายโครง' }
+        ];
+        
+        const toxicRiskKeys = [
+            { id: 'bmiLow', label: 'BMI < 25 kg/m² (High Risk)', highlight: true }, 
+            { id: 'renal', label: 'Serum Creatinine > 1.1' }, 
+            { id: 'kidneyDisease', label: 'ประวัติโรคไต / Heart block' }
+        ];
+
+        const drugPrepKeys = [
+            { id: 'checkOrder', label: '1. ตรวจสอบคำสั่งแพทย์ถูกต้อง (Right Patient/Order)' },
+            { id: 'checkLoading', label: '2. ตรวจสอบขนาดยา Loading Dose (4-6 gm) และการเจือจางถูกต้อง' },
+            { id: 'checkMaintenance', label: '3. ตรวจสอบขนาดยา Maintenance (1-2 gm/hr) และความเข้มข้นถูกต้อง' },
+            { id: 'checkRate', label: '4. ตรวจสอบการคำนวณอัตราการไหล (ml/hr) สอดคล้องกับ gm/hr' },
+            { id: 'checkLabel', label: '5. ติดป้ายยา (Drug Label) ระบุความเข้มข้น และเวลาเริ่มยาชัดเจน' },
+            { id: 'checkPump', label: '6. ตรวจสอบการตั้งค่า Infusion pump (Double check 2 RNs)' }
+        ];
+
+        const clinicSignsTox = [{ id: 'muscleParalysis', label: 'กล้ามเนื้ออ่อนแรง / อัมพาต', danger: true }, { id: 'somnolence', label: 'ซึมมาก / ปลุกตื่นยาก', danger: true }, { id: 'flushing', label: 'หน้าแดง / ร้อนวูบวาบ', warning: true }];
+        const clinicSignsEcl = [{ id: 'severeHeadache', label: 'ปวดศีรษะรุนแรงไม่หาย', danger: true }, { id: 'visualDisturbance', label: 'ตาพร่ามัว / เห็นแสงแฟลช', danger: true }, { id: 'epigastricPain', label: 'จุกแน่นลิ้นปี่เพิ่มขึ้น', danger: true }, { id: 'clonus', label: 'พบ Clonus (สั่นค้าง)', danger: true }];
+        const managementActions = [{ id: 'offMgSO4', label: 'Off MgSO4 ทันที', danger: true }, { id: 'giveCaGluconate', label: 'ให้ Ca-Gluconate 1g IV', danger: true }, { id: 'giveO2', label: 'ให้ O2 mask 10-15L', warning: true }];
+
+        window.onload = () => {
+            setNow();
+            renderChecklists();
+            renderVitalInputs();
+            renderDtrButtons();
+            lucide.createIcons();
+            runAlertChecks();
+        };
+
+        function setNow() {
+            const now = new Date();
+            const dateInput = document.getElementById('inp-record-date');
+            const timeInput = document.getElementById('inp-record-time');
+            if(dateInput) dateInput.value = now.toISOString().split('T')[0];
+            if(timeInput) timeInput.value = now.toTimeString().substring(0, 5);
+        }
+
+        // Automatic Rate Calculation Logic
+        function calculateRate() {
+            const doseGmHr = parseFloat(document.getElementById('maint-dose-val').value) || 0;
+            const totalMgGm = parseFloat(document.getElementById('calc-mg-total').value) || 0;
+            const totalVolMl = parseFloat(document.getElementById('calc-vol-total').value) || 0;
+            
+            const displayEl = document.getElementById('display-rate-mlhr');
+            
+            if (doseGmHr > 0 && totalMgGm > 0 && totalVolMl > 0) {
+                // Rate (ml/hr) = (Dose gm/hr * Volume ml) / Total Mg gm
+                const rate = (doseGmHr * totalVolMl) / totalMgGm;
+                displayEl.innerText = rate.toFixed(1);
+            } else {
+                displayEl.innerText = "0.0";
+            }
+        }
+
+        function switchTab(tabId) {
+            ['reg', 'pre', 'during', 'report'].forEach(s => {
+                const section = document.getElementById(`section-${s}`);
+                const tab = document.getElementById(`tab-${s}`);
+                if(section) section.classList.add('hidden');
+                if(tab) tab.className = "flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 min-w-[140px] text-gray-500 hover:bg-gray-50 font-thai";
+            });
+            const activeSection = document.getElementById(`section-${tabId}`);
+            const activeTabBtn = document.getElementById(`tab-${tabId}`);
+            if(activeSection) activeSection.classList.remove('hidden');
+            if(activeTabBtn) activeTabBtn.className = `flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 min-w-[140px] bg-${tabId==='reg'?'indigo':tabId==='pre'?'teal':tabId==='during'?'blue':'purple'}-600 text-white shadow-md font-thai`;
+            if (tabId === 'during') {
+                setNow();
+                calculateRate();
+            }
+            updateDisplayStrings();
+        }
+
+        function renderChecklists() {
+            const genHtml = (keys) => keys.map(k => `
+                <label class="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all hover:bg-slate-50 font-thai" id="label-${k.id}">
+                    <input type="checkbox" id="${k.id}" onchange="runAlertChecks()" class="mt-1 w-4 h-4 shadow-sm">
+                    <span class="text-sm font-thai ${k.highlight ? 'underline decoration-yellow-400 font-bold' : ''}">${k.label}</span>
+                </label>`).join('');
+            
+            document.getElementById('pre-assess-checks').innerHTML = genHtml(preAssessKeys);
+            document.getElementById('toxic-risk-checks').innerHTML = genHtml(toxicRiskKeys);
+            document.getElementById('drug-prep-checks').innerHTML = genHtml(drugPrepKeys);
+            document.getElementById('tox-signs-checks').innerHTML = genHtml(clinicSignsTox);
+            document.getElementById('ecl-signs-checks').innerHTML = genHtml(clinicSignsEcl);
+            document.getElementById('mgmt-checks').innerHTML = genHtml(managementActions);
+        }
+
+        function renderVitalInputs() {
+            const inputs = [
+                { id: 'rr', label: 'RR (≥12)' }, { id: 'o2sat', label: 'SpO2 (≥95)' }, { id: 'bp_sys', label: 'BP Sys' }, { id: 'bp_dia', label: 'BP Dia' },
+                { id: 'pr', label: 'PR' }, { id: 'urine', label: 'Urine (≥30)' }, { id: 'fhr', label: 'FHS' }, { id: 'mgLevel', label: 'Mg Lvl' }
+            ];
+            document.getElementById('vitals-inputs').innerHTML = inputs.map(i => `
+                <div class="space-y-1 font-thai">
+                    <label class="text-[9px] font-black uppercase text-center block text-slate-500 font-thai" id="lbl-${i.id}">${i.label}</label>
+                    <input type="number" step="any" id="inp-${i.id}" oninput="runAlertChecks()" class="w-full p-2 border-2 border-slate-200 rounded-xl text-center font-bold text-sm outline-none shadow-sm">
+                </div>`).join('');
+        }
+
+        function renderDtrButtons() {
+            const vals = [{ v: '0', l: '0', c: 'bg-red-600' }, { v: '1', l: '1+', c: 'bg-yellow-500' }, { v: '2', l: '2+', c: 'bg-green-600' }, { v: '3', l: '3+', c: 'bg-yellow-600' }, { v: '4', l: '4+', c: 'bg-red-700' }];
+            document.getElementById('dtr-buttons').innerHTML = vals.map(b => `
+                <button onclick="setDtr('${b.v}')" id="btn-dtr-${b.v}" class="py-3 rounded-xl border-2 font-bold transition-all text-sm bg-white border-slate-200 text-slate-400 font-thai">${b.l}</button>`).join('');
+            setDtr('2');
+        }
+
+        function setDtr(v) {
+            activeDtr = v;
+            ['0', '1', '2', '3', '4'].forEach(val => {
+                const btn = document.getElementById(`btn-dtr-${val}`);
+                if(btn) btn.className = "py-3 rounded-xl border-2 font-bold transition-all text-sm bg-white border-slate-200 text-slate-400 font-thai";
+            });
+            const colors = { '0': 'bg-red-600', '1': 'bg-yellow-500', '2': 'bg-green-600', '3': 'bg-yellow-600', '4': 'bg-red-700' };
+            const activeBtn = document.getElementById(`btn-dtr-${v}`);
+            if(activeBtn) activeBtn.className = `py-3 rounded-xl border-2 font-bold transition-all text-sm ${colors[v]} text-white border-transparent shadow-lg scale-105 font-thai`;
+            runAlertChecks();
+        }
+
+        function runAlertChecks() {
+            const rr = Number(document.getElementById('inp-rr').value || 100);
+            const o2 = Number(document.getElementById('inp-o2sat').value || 100);
+            const urine = Number(document.getElementById('inp-urine').value || 100);
+            const fhs = Number(document.getElementById('inp-fhr').value || 140);
+            const mg = Number(document.getElementById('inp-mgLevel').value || 0);
+
+            let toxLevel = 'normal';
+            if (rr < 12 || urine < 30 || o2 < 94 || activeDtr === '0' || document.getElementById('muscleParalysis').checked || document.getElementById('somnolence').checked) {
+                toxLevel = 'danger';
+            } else if (rr <= 14 || urine <= 50 || o2 <= 95 || activeDtr === '1' || document.getElementById('flushing').checked) {
+                toxLevel = 'warning';
+            }
+
+            let eclLevel = 'normal';
+            if (activeDtr === '4' || document.getElementById('severeHeadache').checked || document.getElementById('visualDisturbance').checked || document.getElementById('epigastricPain').checked || document.getElementById('clonus').checked) {
+                eclLevel = 'danger';
+            } else if (activeDtr === '3') {
+                eclLevel = 'warning';
+            }
+
+            let fetalLevel = 'normal';
+            if (fhs !== 0) {
+                if (fhs < 100 || fhs > 180) fetalLevel = 'danger';
+                else if (fhs < 110 || fhs > 160) fetalLevel = 'warning';
+            }
+
+            let mgLevelStatus = 'normal';
+            if (mg >= 10.0) mgLevelStatus = 'danger';
+            else if (mg >= 8.5) mgLevelStatus = 'warning';
+
+            const body = document.getElementById('app-body');
+            body.classList.remove('animate-flash-red', 'animate-flash-yellow');
+            if (toxLevel === 'danger' || eclLevel === 'danger' || fetalLevel === 'danger' || mgLevelStatus === 'danger') {
+                body.classList.add('animate-flash-red');
+            } else if (toxLevel === 'warning' || eclLevel === 'warning' || fetalLevel === 'warning' || mgLevelStatus === 'warning') {
+                body.classList.add('animate-flash-yellow');
+            }
+
+            updateInputStyle('inp-rr', rr < 12 ? 'danger' : rr <= 14 ? 'warning' : 'normal');
+            updateInputStyle('inp-o2sat', o2 < 94 ? 'danger' : o2 <= 95 ? 'warning' : 'normal');
+            updateInputStyle('inp-urine', urine < 30 ? 'danger' : urine <= 50 ? 'warning' : 'normal');
+            updateInputStyle('inp-fhr', fetalLevel);
+            updateInputStyle('inp-mgLevel', mgLevelStatus);
+
+            const container = document.getElementById('alert-container');
+            container.innerHTML = '';
+            if (toxLevel === 'danger' || mgLevelStatus === 'danger') {
+                container.innerHTML += `<div class="bg-red-600 text-white p-4 flex items-center gap-2 animate-pulse font-bold font-thai shadow-lg"><i data-lucide="zap"></i> DANGER: พบสัญญาณเป็นพิษ/Mg วิกฤต! OFF MgSO4 ด่วน</div>`;
+            }
+            if (eclLevel === 'danger') {
+                container.innerHTML += `<div class="bg-red-900 text-white p-4 flex items-center gap-2 animate-pulse font-bold font-thai border-t border-red-400 shadow-xl"><i data-lucide="alert-circle"></i> DANGER: ECLAMPSIA WARNING! พบอาการนำรุนแรง/เสี่ยงชัก เตรียมช่วยชีวิต</div>`;
+            }
+            if (fetalLevel === 'danger') {
+                container.innerHTML += `<div class="bg-rose-900 text-white p-4 flex items-center gap-2 animate-pulse font-bold font-thai border-t border-rose-400 shadow-xl"><i data-lucide="baby"></i> DANGER: FETAL DISTRESS WARNING! FHS วิกฤต (&lt;100/&gt;180) รีบรายงานแพทย์และทำ LUD</div>`;
+            }
+            lucide.createIcons();
+        }
+
+        function updateInputStyle(id, status) {
+            const el = document.getElementById(id);
+            const lbl = document.getElementById('lbl-' + id.split('-')[1]);
+            if (!el || !lbl) return;
+            if (status === 'danger') { 
+                el.className = "w-full p-2 border-2 border-red-500 bg-red-50 text-red-700 rounded-xl text-center font-bold text-sm shadow-inner"; 
+                lbl.className = "text-[9px] font-black uppercase text-center block text-red-600 font-thai"; 
+            }
+            else if (status === 'warning') { 
+                el.className = "w-full p-2 border-2 border-yellow-400 bg-yellow-50 text-yellow-700 rounded-xl text-center font-bold text-sm shadow-inner"; 
+                lbl.className = "text-[9px] font-black uppercase text-center block text-yellow-600 font-thai"; 
+            }
+            else { 
+                el.className = "w-full p-2 border-2 border-slate-200 rounded-xl text-center font-bold text-sm outline-none shadow-sm"; 
+                lbl.className = "text-[9px] font-black uppercase text-center block text-slate-500 font-thai"; 
+            }
+        }
+
+        function notifyPhysician(msg, dose) {
+            const physician = document.getElementById('patient-physician').value || 'แพทย์เจ้าหน้าที่';
+            const alertText = `📲 [App Notification to Physician]\nถึง: นพ./พญ. ${physician}\n\n⚠️ แจ้งเตือนด่วนจากหอผู้ป่วย:\n${msg}\n💊 ขนาดของยาที่ได้รับขณะนี้:\n${dose}\n\nผู้ป่วย: ${document.getElementById('patient-name').value || 'ไม่ระบุชื่อ'}\nHN: ${document.getElementById('patient-hn').value || '-'}\nเตียง: ${document.getElementById('patient-bed').value || '-'}`;
+            alert(alertText);
+        }
+
+        function saveAssessment() {
+            const nameEl = document.getElementById('patient-name');
+            const nurseEl = document.getElementById('nurse-name');
+            const dateInput = document.getElementById('inp-record-date');
+            const timeInput = document.getElementById('inp-record-time');
+
+            if (!nameEl || !nameEl.value) { alert('กรุณาลงทะเบียนก่อน'); switchTab('reg'); return; }
+            if (!nurseEl || !nurseEl.value) { alert('ระบุชื่อพยาบาลผู้ประเมิน'); return; }
+
+            const mdDoseVal = document.getElementById('maint-dose-val').value || '-';
+            const rateVal = document.getElementById('display-rate-mlhr').innerText;
+
+            const entry = {
+                id: Date.now(),
+                dateTime: `${dateInput ? dateInput.value.split('-').reverse().join('/') : '-'} ${timeInput ? timeInput.value : '-'}`,
+                bp: `${document.getElementById('inp-bp_sys').value || '-'}/${document.getElementById('inp-bp_dia').value || '-'}`,
+                pr: document.getElementById('inp-pr').value || '-',
+                rr: document.getElementById('inp-rr').value || '-',
+                o2: document.getElementById('inp-o2sat').value || '-',
+                urine: document.getElementById('inp-urine').value || '-',
+                fhr: document.getElementById('inp-fhr').value || '-',
+                mg: document.getElementById('inp-mgLevel').value || '-',
+                dtr: activeDtr,
+                dose_ld: document.getElementById('load-dose').value || '-',
+                dose_md: `${mdDoseVal} gm/hr (${rateVal} ml/hr)`,
+                nurse: nurseEl.value,
+                obs: []
+            };
+
+            const fullDoseStr = `LD: ${entry.dose_ld} / MD: ${entry.dose_md}`;
+            let isDanger = false;
+            let dangerMsg = "";
+
+            if(document.getElementById('muscleParalysis').checked || (entry.rr !== '-' && Number(entry.rr) < 12) || activeDtr === '0') {
+                entry.obs.push('Tox'); isDanger = true; dangerMsg += "● พบภาวะ Mg Toxicity วิกฤต\n";
+            }
+            if(document.getElementById('severeHeadache').checked || activeDtr === '4') {
+                entry.obs.push('Ecl Risk'); isDanger = true; dangerMsg += "● พบสัญญาณนำก่อนชัก (Eclampsia Risk)\n";
+            }
+            if(entry.fhr !== '-' && (Number(entry.fhr) < 100 || Number(entry.fhr) > 180)) {
+                entry.obs.push('Fetal Distress'); isDanger = true; dangerMsg += "● พบภาวะ Fetal Distress (FHS วิกฤต)\n";
+            }
+            if(document.getElementById('offMgSO4').checked) entry.obs.push('OFF Mg');
+
+            if (isDanger) notifyPhysician(dangerMsg, fullDoseStr);
+
+            history.push(entry);
+            history.sort((a, b) => a.dateTime.localeCompare(b.dateTime));
+            renderHistory();
+            alert('บันทึกสำเร็จ');
+            ['rr', 'o2sat', 'bp_sys', 'bp_dia', 'pr', 'urine', 'fhr', 'mgLevel'].forEach(id => {
+                const el = document.getElementById('inp-'+id);
+                if(el) el.value = '';
+            });
+            clinicSignsTox.concat(clinicSignsEcl).concat(managementActions).forEach(k => {
+                const el = document.getElementById(k.id);
+                if(el) el.checked = false;
+            });
+            setNow();
+            runAlertChecks();
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('history-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = history.length === 0 ? `<tr><td colspan="10" class="p-8 text-center text-slate-400 italic font-thai">ยังไม่มีข้อมูล</td></tr>` : 
+                history.map(h => `
+                <tr class="${h.obs.some(o => o.includes('Tox') || o.includes('Ecl') || o.includes('Fetal')) ? 'bg-red-50' : ''}">
+                    <td class="text-center font-bold font-thai">${h.dateTime}</td>
+                    <td class="text-center font-thai">${h.bp} | ${h.pr}</td>
+                    <td class="text-center font-thai">${h.rr} | ${h.o2}%</td>
+                    <td class="text-center font-thai">${h.urine} | ${h.fhr}</td>
+                    <td class="text-center font-thai">${h.mg}</td>
+                    <td class="text-[7pt] font-thai leading-tight">
+                        <div class="font-bold">LD: ${h.dose_ld}</div>
+                        <div>MD: ${h.dose_md}</div>
+                    </td>
+                    <td class="text-center font-black font-thai">${h.dtr}+</td>
+                    <td class="text-[7pt] font-thai">${h.obs.join(', ')}</td>
+                    <td class="text-center font-thai">${h.nurse}</td>
+                    <td class="text-center no-print"><button onclick="deleteEntry(${h.id})" class="text-red-400 hover:text-red-600 transition-colors"><i data-lucide="trash-2" size="14"></i></button></td>
+                </tr>`).join('');
+            lucide.createIcons();
+        }
+
+        function deleteEntry(id) {
+            if(confirm('ลบข้อมูลนี้หรือไม่?')) { history = history.filter(h => h.id !== id); renderHistory(); }
+        }
+
+        function updateDisplayStrings() {
+            const nameVal = document.getElementById('patient-name').value || '-';
+            const hnVal = document.getElementById('patient-hn').value || '-';
+            const bedVal = document.getElementById('patient-bed').value || '-';
+            const ageVal = document.getElementById('patient-age').value || '-';
+            const physicianVal = document.getElementById('patient-physician').value || '-';
+            const verifier1Val = document.getElementById('nurse-verifier-1').value || '-';
+            const verifier2Val = document.getElementById('nurse-verifier-2').value || '-';
+
+            const displayPatientName = document.getElementById('display-patient-name');
+            const displayPatientDetails = document.getElementById('display-patient-details');
+            const reportPatientInfo = document.getElementById('report-patient-info');
+            const reportVerifiers = document.getElementById('report-verifiers');
+
+            if(displayPatientName) displayPatientName.innerText = nameVal;
+            if(displayPatientDetails) displayPatientDetails.innerText = `HN: ${hnVal} | Bed: ${bedVal} | MD: ${physicianVal}`;
+            
+            if(reportPatientInfo) {
+                reportPatientInfo.innerHTML = `
+                    <div><p class="text-[8px] text-slate-400 font-thai uppercase">PATIENT NAME</p><p class="font-thai">${nameVal}</p></div>
+                    <div><p class="text-[8px] text-slate-400 font-thai uppercase">HN / BED / AGE</p><p class="font-thai">${hnVal} / ${bedVal} / ${ageVal} ปี</p></div>
+                    <div><p class="text-[8px] text-slate-400 font-thai uppercase">PHYSICIAN IN CHARGE</p><p class="font-thai">${physicianVal}</p></div>
+                `;
+            }
+
+            if(reportVerifiers) {
+                reportVerifiers.innerHTML = `
+                    <div class="flex justify-between items-center px-2 font-thai">
+                        <span>การตรวจสอบการเตรียมยา (Double Check Verification):</span>
+                        <span>ผู้ตรวจสอบ 1 (RN): ${verifier1Val}</span>
+                        <span>ผู้ตรวจสอบ 2 (RN): ${verifier2Val}</span>
+                    </div>
+                `;
+            }
+        }
+
+        function resetAll() { if(confirm('Reset ทั้งหมด? ข้อมูลที่บันทึกไว้จะหายไป')) window.location.reload(); }
+    </script>
+</body>
+</html>
